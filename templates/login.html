@@ -1,27 +1,29 @@
 {% extends "base.html" %}
 
-{% block title %}Log In — Absolute Cinema{% endblock %}
+{% block title %}Log in — Absolute Cinema{% endblock %}
 
 {% block content %}
-    <h2>Log In</h2>
+    <div class="narrow">
+        <h1>Log in</h1>
 
-    <form method="POST" action="{{ url_for('login') }}">
-        <div class="form-group">
-            <label for="username" class="form-label">Username</label>
-            <input type="text" id="username" name="username" class="form-input" required autocomplete="username">
-        </div>
+        <form class="form-card" method="POST" action="{{ url_for('login') }}">
+            <div class="form-group">
+                <label for="username" class="form-label">Username</label>
+                <input type="text" id="username" name="username" class="form-input" required autocomplete="username">
+            </div>
 
-        <div class="form-group">
-            <label for="password" class="form-label">Password</label>
-            <input type="password" id="password" name="password" class="form-input" required autocomplete="current-password">
-        </div>
+            <div class="form-group">
+                <label for="password" class="form-label">Password</label>
+                <input type="password" id="password" name="password" class="form-input" required autocomplete="current-password">
+            </div>
 
-        <div class="form-actions">
-            <button type="submit" class="btn btn-primary">Log In</button>
-        </div>
-    </form>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Log in</button>
+            </div>
+        </form>
 
-    <p class="muted" style="margin-top: 24px;">
-        Don't have an account? <a href="{{ url_for('signup') }}">Sign up</a>
-    </p>
+        <p class="muted auth-switch">
+            Don't have an account? <a href="{{ url_for('signup') }}">Sign up</a>
+        </p>
+    </div>
 {% endblock %}
