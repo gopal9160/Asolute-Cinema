@@ -4,19 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light dark">
-    <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#f7f4ed" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#1c1a18" media="(prefers-color-scheme: dark)">
     <title>{% block title %}Absolute Cinema{% endblock %}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-    <script>document.documentElement.classList.add('js');</script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Instrument+Serif&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
     {% set ep = request.endpoint %}
     <a class="skip-link" href="#main">Skip to content</a>
-    <div class="scroll-progress" aria-hidden="true"></div>
 
     <header class="navbar">
         <div class="container">
@@ -32,14 +30,14 @@
 
             <nav id="nav-links" class="nav-links" aria-label="Primary">
                 <a href="{{ url_for('home') }}" {% if ep == 'home' %}aria-current="page"{% endif %}>Home</a>
-                <a href="{{ url_for('movies') }}" {% if ep in ('movies', 'add_movie', 'edit_movie') %}aria-current="page"{% endif %}>Movies</a>
+                <a href="{{ url_for('movies') }}" {% if ep == 'movies' %}aria-current="page"{% elif ep in ('add_movie', 'edit_movie', 'search_movies') %}aria-current="location"{% endif %}>Movies</a>
                 <a href="{{ url_for('about') }}" {% if ep == 'about' %}aria-current="page"{% endif %}>About</a>
                 {% if current_user %}
                     <span class="nav-user">{{ current_user.username }}</span>
-                    <a href="{{ url_for('logout') }}">Log Out</a>
+                    <a href="{{ url_for('logout') }}">Log out</a>
                 {% else %}
-                    <a href="{{ url_for('signup') }}" {% if ep == 'signup' %}aria-current="page"{% endif %}>Sign Up</a>
-                    <a href="{{ url_for('login') }}" class="nav-cta" {% if ep == 'login' %}aria-current="page"{% endif %}>Log In</a>
+                    <a href="{{ url_for('signup') }}" {% if ep == 'signup' %}aria-current="page"{% endif %}>Sign up</a>
+                    <a href="{{ url_for('login') }}" {% if ep == 'login' %}aria-current="page"{% endif %}>Log in</a>
                 {% endif %}
             </nav>
         </div>
@@ -51,7 +49,7 @@
                 {% if messages %}
                     <div class="flash-messages">
                         {% for category, message in messages %}
-                            <div class="flash flash-{{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}" style="--i: {{ loop.index0 }}">{{ message }}</div>
+                            <div class="flash flash-{{ category }}" role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</div>
                         {% endfor %}
                     </div>
                 {% endif %}
@@ -64,7 +62,7 @@
     <footer>
         <div class="container">
             <span class="brand-mark" aria-hidden="true"></span>
-            ABSOLUTE CINEMA
+            Absolute Cinema
         </div>
     </footer>
 
@@ -72,8 +70,6 @@
     (function () {
         'use strict';
 
-        var root = document.documentElement;
-        var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         var header = document.querySelector('.navbar');
         var toggle = document.querySelector('.nav-toggle');
         var menu = document.getElementById('nav-links');
@@ -84,6 +80,7 @@
             toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
             header.classList.toggle('menu-open', open);
         }
+        header.classList.add('nav-ready');
         toggle.addEventListener('click', function () {
             setMenu(toggle.getAttribute('aria-expanded') !== 'true');
         });
@@ -99,49 +96,9 @@
                 toggle.focus();
             }
         });
-        window.matchMedia('(min-width: 861px)').addEventListener('change', function (e) {
-            if (e.matches) setMenu(false);
+        window.matchMedia('(max-width: 860px)').addEventListener('change', function (e) {
+            if (!e.matches) setMenu(false);
         });
-
-        /* ---------- Navbar state on scroll ---------- */
-        var ticking = false;
-        function onScroll() {
-            if (ticking) return;
-            ticking = true;
-            requestAnimationFrame(function () {
-                header.classList.toggle('is-scrolled', window.scrollY > 8);
-                ticking = false;
-            });
-        }
-        window.addEventListener('scroll', onScroll, { passive: true });
-        onScroll();
-
-        /* ---------- Reveal on scroll ---------- */
-        var items = document.querySelectorAll('[data-reveal]');
-        if ('IntersectionObserver' in window && !reduceMotion) {
-            var io = new IntersectionObserver(function (entries) {
-                entries.forEach(function (entry) {
-                    if (entry.isIntersecting) {
-                        entry.target.classList.add('is-visible');
-                        io.unobserve(entry.target);
-                    }
-                });
-            }, { threshold: 0.1, rootMargin: '0px 0px -5% 0px' });
-            items.forEach(function (el) { io.observe(el); });
-        } else {
-            items.forEach(function (el) { el.classList.add('is-visible'); });
-        }
-
-        /* ---------- Cursor spotlight on cards (fine pointers only) ---------- */
-        if (!reduceMotion && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
-            document.addEventListener('pointermove', function (e) {
-                var card = e.target.closest && e.target.closest('.movie-card');
-                if (!card) return;
-                var r = card.getBoundingClientRect();
-                card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
-                card.style.setProperty('--my', (e.clientY - r.top) + 'px');
-            }, { passive: true });
-        }
 
         /* ---------- Dismissible flash messages ---------- */
         document.querySelectorAll('.flash').forEach(function (flash) {
@@ -151,25 +108,24 @@
             close.setAttribute('aria-label', 'Dismiss message');
             close.innerHTML = '&times;';
             close.addEventListener('click', function () {
-                flash.classList.add('is-leaving');
-                setTimeout(function () { flash.remove(); }, reduceMotion ? 0 : 300);
+                flash.remove();
+                document.getElementById('main').focus();
             });
             flash.appendChild(close);
         });
 
-        /* ---------- Submit feedback (spinner + double-submit guard) ---------- */
+        /* ---------- Submit feedback and double-submit guard ---------- */
         document.addEventListener('submit', function (e) {
             var form = e.target;
-            if (e.defaultPrevented || form.classList.contains('search-form')) return;
-            var btn = form.querySelector('button[type="submit"]');
+            if (e.defaultPrevented || form.method !== 'post') return;
+            var btn = e.submitter || form.querySelector('button[type="submit"]');
             if (!btn) return;
             if (form.dataset.submitting) { e.preventDefault(); return; }
             form.dataset.submitting = '1';
             btn.classList.add('is-loading');
             btn.setAttribute('aria-busy', 'true');
         });
-        window.addEventListener('pageshow', function (e) {
-            if (!e.persisted) return;
+        window.addEventListener('pageshow', function () {
             document.querySelectorAll('form[data-submitting]').forEach(function (f) {
                 delete f.dataset.submitting;
                 var b = f.querySelector('.is-loading');

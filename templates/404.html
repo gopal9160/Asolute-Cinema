@@ -4,9 +4,9 @@
 
 {% block content %}
     <section class="error-page">
-        <p class="error-code rise" aria-hidden="true">404</p>
-        <h2 class="rise" style="--d: 120ms">Page Not Found</h2>
-        <p class="rise" style="--d: 220ms">Sorry, we couldn't find what you were looking for.</p>
-        <p class="rise" style="--d: 300ms"><a href="{{ url_for('home') }}" class="btn btn-secondary">Go back home</a></p>
+        <p class="error-code" aria-hidden="true">404</p>
+        <h1>Page not found</h1>
+        <p>This page may have moved or been deleted.</p>
+        <p><a href="{{ url_for('home') }}" class="btn btn-secondary">Go back home</a></p>
     </section>
 {% endblock %}

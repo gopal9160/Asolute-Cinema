@@ -89,7 +89,7 @@ def signup():
         db.session.commit()
 
         session["user_id"] = new_user.id
-        flash(f"Welcome, {username}!", "success")
+        flash("Account created.", "success")
         return redirect(url_for("movies"))
 
     return render_template("signup.html")
@@ -105,7 +105,7 @@ def login():
 
         if user and check_password_hash(user.password_hash, password):
             session["user_id"] = user.id
-            flash(f"Welcome back, {username}!", "success")
+            flash("You are logged in.", "success")
             return redirect(url_for("movies"))
 
         flash("Invalid username or password.", "error")
@@ -146,7 +146,7 @@ def movies():
     else:
         movie_list = base_query.all()
 
-    return render_template("movies.html", heading="My Movies", movies=movie_list, query=query)
+    return render_template("movies.html", heading="My movies", movies=movie_list, query=query)
 
 
 @app.route("/movies/add", methods=["GET", "POST"])
@@ -170,7 +170,7 @@ def add_movie():
         if errors:
             for error in errors:
                 flash(error, "error")
-            return redirect(url_for("add_movie"))
+            return render_template("add_movie.html"), 400
 
         new_movie = Movie(
             title=title,
@@ -180,7 +180,7 @@ def add_movie():
         db.session.add(new_movie)
         db.session.commit()
 
-        flash("Movie added!", "success")
+        flash("Movie added.", "success")
         return redirect(url_for("movies"))
 
     return render_template("add_movie.html")
@@ -191,58 +191,32 @@ def add_movie():
 @app.route("/search", methods=["GET", "POST"])
 @login_required
 def search_movies():
-    results = []
-    query = ""
+    query = request.form.get("q", "").strip()
+    data = {"results": []}
+    if len(query) >= 2:
+        data = find_movies(query)
+    elif query:
+        data["error"] = "Enter at least two characters"
 
-    if request.method == "POST":
-        query = request.form.get("q", "").strip()
-
-        if query:
-            api_key = os.environ.get("TMDB_API_KEY")
-            if not api_key:
-                flash("Movie search is not configured.", "error")
-                return redirect(url_for("search_movies"))
-
-            url = "https://api.themoviedb.org/3/search/movie"
-            params = {
-                "api_key": api_key,
-                "query": query,
-                "include_adult": "false",
-            }
-
-            try:
-                response = requests.get(url, params=params, timeout=10)
-                response.raise_for_status()
-                data = response.json()
-
-                for item in data.get("results", [])[:12]:
-                    poster_path = item.get("poster_path")
-                    results.append({
-                        "tmdb_id": item["id"],
-                        "title": item.get("title") or item.get("name") or "Untitled",
-                        "year": (item.get("release_date") or "")[:4] or None,
-                        "poster_url": f"https://image.tmdb.org/t/p/w300{poster_path}" if poster_path else None,
-                        "overview": (item.get("overview") or "")[:200],
-                    })
-
-            except requests.RequestException as e:
-                flash("Could not reach movie database. Try again later.", "error")
-                print(f"TMDB error: {e}")
-
-    return render_template("search_movies.html", results=results, query=query)
-
+    return render_template(
+        "search_movies.html", results=data["results"], query=query,
+        search_error=data.get("error"),
+    )
 
 
 @app.route("/api/search")
 @login_required
 def api_search():
     query = request.args.get("q", "").strip()
-    if not query or len(query) < 2:
+    if len(query) < 2:
         return {"results": []}
+    return find_movies(query)
 
+
+def find_movies(query):
     api_key = os.environ.get("TMDB_API_KEY")
     if not api_key:
-        return {"results": [], "error": "not configured"}
+        return {"results": [], "error": "Movie search is not configured. You can add a movie manually."}
 
     url = "https://api.themoviedb.org/3/search/movie"
     params = {
@@ -257,7 +231,7 @@ def api_search():
         data = response.json()
     except requests.RequestException as e:
         print(f"TMDB error: {e}")
-        return {"results": [], "error": "network"}
+        return {"results": [], "error": "Could not reach the movie database. Try again."}
 
     results = []
     for item in data.get("results", [])[:20]:
@@ -311,7 +285,7 @@ def add_from_search():
     db.session.add(new_movie)
     db.session.commit()
 
-    flash(f"Added '{title}' to your watchlist!", "success")
+    flash(f"Added '{title}' to your watchlist.", "success")
     return redirect(url_for("movies"))
 
 
@@ -340,14 +314,14 @@ def edit_movie(movie_id):
         if errors:
             for error in errors:
                 flash(error, "error")
-            return redirect(url_for("edit_movie", movie_id=movie_id))
+            return render_template("edit_movie.html", movie=movie), 400
 
         movie.title = title
         movie.year = int(year) if year else None
         movie.watched = "watched" in request.form
 
         db.session.commit()
-        flash("Movie updated!", "success")
+        flash("Movie updated.", "success")
         return redirect(url_for("movies"))
 
     return render_template("edit_movie.html", movie=movie)
